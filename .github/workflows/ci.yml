@@ -1,0 +1,40 @@
+name: Hybrid Fleet Telemetry CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  test-and-run-pipeline:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17 (required for PySpark)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run unit tests (pytest)
+        run: pytest -v
+
+      - name: Run end-to-end Medallion pipeline (Bronze -> Silver -> Gold)
+        run: |
+          python src/generate_telemetry.py
+          python src/transform_silver.py
+          python src/transform_gold.py
